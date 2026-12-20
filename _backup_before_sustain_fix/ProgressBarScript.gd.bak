@@ -1,0 +1,74 @@
+extends ProgressBar
+
+var target_time: float = 0.0
+var duration: float = 0.05
+var scroll_speed: float = 450.0
+var hit_point: Control
+var direction: Vector2
+var music: AudioStreamPlayer
+
+var is_last_piece: bool = false
+var start_offset: float = 20.0 # Half the arrow's height (adjust to 40.0 if you want it completely below a 40px arrow)
+
+func setup_piece(
+	p_target_time: float,
+	p_duration: float,
+	p_step_height: float,
+	p_scroll_speed: float,
+	p_hit_point: Control,
+	p_direction: Vector2,
+	p_music: AudioStreamPlayer,
+	_p_is_flipped: bool,
+	p_is_last: bool
+) -> void:
+	target_time = p_target_time
+	duration = p_duration
+	scroll_speed = p_scroll_speed
+	hit_point = p_hit_point
+	direction = p_direction
+	music = p_music
+	is_last_piece = p_is_last
+
+	show_percentage = false
+	min_value = 0.0
+	max_value = 1.0
+	value = 1.0
+
+	# Keep sustain pieces behind the arrow head
+	z_index = -1
+
+	# Match your arrow width and use exact step height so pieces don't overlap
+	var piece_width: float = 40.0
+	custom_minimum_size = Vector2.ZERO
+	size = Vector2(piece_width, p_step_height)
+	pivot_offset = Vector2.ZERO
+	scale = Vector2.ONE
+
+	fill_mode = ProgressBar.FILL_TOP_TO_BOTTOM
+
+	_update_position_and_fill()
+
+func _process(_delta: float) -> void:
+	if not music or not music.playing:
+		return
+	_update_position_and_fill()
+
+func _update_position_and_fill() -> void:
+	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
+	song_time -= AudioServer.get_output_latency()
+
+	var time_until_hit = target_time - song_time
+	var end_time = target_time + duration
+	var time_until_end = end_time - song_time
+
+	if time_until_hit <= 0.0:
+		# Exact hit_point reached: lock position (with offset) and drain 1.0 -> 0.0
+		global_position = hit_point.global_position + (direction * start_offset)
+		value = clamp(time_until_end / duration, 0.0, 1.0)
+	else:
+		# Approaching hit_point: keep bar full and move by song_time
+		global_position = hit_point.global_position + (direction * ((time_until_hit * scroll_speed) + start_offset))
+		value = 1.0
+
+	if time_until_end < -0.1:
+		queue_free()

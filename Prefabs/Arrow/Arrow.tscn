@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://ujwqpaq0uxy8"]
+
+[ext_resource type="Script" uid="uid://dwddeuxliu6mp" path="res://Prefabs/Arrow/ArrowScript.gd" id="1_bocnp"]
+
+[node name="Arrow" type="Control" unique_id=2119311775]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_bocnp")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=697158709]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0

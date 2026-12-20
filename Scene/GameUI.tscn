@@ -1,0 +1,53 @@
+[gd_scene format=3 uid="uid://ceedg6sesh7mt"]
+
+[ext_resource type="Script" uid="uid://ct1sljfa3feod" path="res://Script/GameUIScript.gd" id="1_tb6pm"]
+[ext_resource type="AudioStream" uid="uid://bm0q31rv700ct" path="res://SoundTracks/SongArd.mp3" id="2_a33qe"]
+[ext_resource type="PackedScene" uid="uid://ujwqpaq0uxy8" path="res://Prefabs/Arrow/Arrow.tscn" id="2_fqj4m"]
+[ext_resource type="PackedScene" uid="uid://c3fj8l4c1w4qy" path="res://Prefabs/ProgressBar/ProgressBar.tscn" id="3_0it7o"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ggtga"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w8xhh"]
+atlas = SubResource("CompressedTexture2D_ggtga")
+region = Rect2(1173, 457, 49, 43)
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_w8xhh"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0it7o"]
+atlas = SubResource("CompressedTexture2D_w8xhh")
+region = Rect2(953, 453, 49, 62)
+
+[node name="GameUI" type="Control" unique_id=1573575749 groups=["GameHandler"]]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_tb6pm")
+arrow_scene = ExtResource("2_fqj4m")
+hold_note_scene = ExtResource("3_0it7o")
+scroll_speed = 400.0
+sustain_piece_height = 50.0
+sustain_middle_texture = SubResource("AtlasTexture_w8xhh")
+sustain_end_texture = SubResource("AtlasTexture_0it7o")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1290824888]
+stream = ExtResource("2_a33qe")
+autoplay = true
+
+[node name="Start" type="Control" parent="." unique_id=1268462270]
+anchors_preset = 0
+offset_left = 622.0
+offset_top = 636.0
+offset_right = 662.0
+offset_bottom = 676.0
+
+[node name="Finish" type="Control" parent="." unique_id=660967810]
+anchors_preset = 0
+offset_left = 1144.0
+offset_top = 58.0
+offset_right = 1184.0
+offset_bottom = 98.0

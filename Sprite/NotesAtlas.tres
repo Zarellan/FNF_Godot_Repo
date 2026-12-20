@@ -1,0 +1,6 @@
+[gd_resource type="AtlasTexture" format=3 uid="uid://cgnrndij6vi1c"]
+
+[ext_resource type="Texture2D" uid="uid://del5vo00cogym" path="res://Sprite/NOTE_assets.png" id="1_oy0h1"]
+
+[resource]
+atlas = ExtResource("1_oy0h1")

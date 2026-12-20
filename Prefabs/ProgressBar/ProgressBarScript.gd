@@ -1,0 +1,93 @@
+extends Control
+## One piece of a hold note's tail, covering song time [start_time, end_time].
+## It sits on the hit point, turned along the lane, and draws itself between
+## two distances from the hit line. While the key is held, whatever reaches the
+## hit line is eaten. When it isn't held, the tail slides past the hit line.
+
+var start_time: float
+var end_time: float
+var speed: float
+var game: Node # the GameUI that owns scroll_speed
+var hit_point: Control
+var direction: Vector2
+var music: AudioStreamPlayer
+var width: float
+var color: Color
+var texture: Texture2D # middle or end texture
+var tex_from: float # which part of the texture this piece shows (0 = top, 1 = bottom)
+var tex_to: float
+
+var near: float # distance (px) from the hit line to where the piece starts showing
+var far: float # distance (px) from the hit line to the piece's end
+var eaten: float # 0..1, how much of the piece has been eaten
+var held_until: float # song time the tail has been eaten up to
+
+
+func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Control,
+		p_direction: Vector2, p_music: AudioStreamPlayer, p_width: float, p_color: Color,
+		p_is_last: bool, p_middle_tex: Texture2D = null, p_end_tex: Texture2D = null,
+		p_tex_from: float = 0.0, p_tex_to: float = 1.0) -> void:
+	start_time = p_start
+	held_until = p_start # nothing eaten yet
+	end_time = p_end
+	game = get_parent() # GameUI adds the piece as its child before calling setup
+	speed = p_speed
+	hit_point = p_hit_point
+	direction = p_direction
+	music = p_music
+	width = p_width
+	color = p_color
+	texture = p_end_tex if p_is_last else p_middle_tex
+	tex_from = p_tex_from
+	tex_to = p_tex_to
+
+	z_index = -1 # behind the arrows
+	mouse_filter = MOUSE_FILTER_IGNORE
+	size = Vector2.ZERO # everything is drawn in _draw()
+	_update()
+
+
+func _process(_delta: float) -> void:
+	if music and music.playing:
+		_update()
+
+
+func _update() -> void:
+	var now := music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
+	speed = game.scroll_speed # live speed, so mid-song speed changes apply right away
+
+	# While the key is held, eat the tail up to "now"
+	if Input.is_action_pressed("ui_accept") && global_position.distance_to(hit_point.global_position) < 30:
+		held_until = maxf(held_until, clampf(now, start_time, end_time))
+
+	# Distances along the lane, rounded to whole pixels so pieces never leave a gap
+	var start_px := roundf((start_time - now) * speed)
+	far = roundf((end_time - now) * speed)
+	near = roundf((held_until - now) * speed) # where the uneaten part starts
+	eaten = clampf((near - start_px) / (far - start_px), 0.0, 1.0) if far > start_px else 1.0
+
+	if held_until >= end_time or far < -200.0:
+		queue_free() # fully eaten, or slid 200 px past the hit line
+		return
+
+	# Sit on the hit point's center, turned so +Y points down the lane
+	global_position = hit_point.global_position + hit_point.size * 0.5
+	rotation = direction.angle() - PI / 2
+	visible = far > near
+	queue_redraw()
+	
+
+
+func _draw() -> void:
+	var rect := Rect2(-width / 2, near, width, far - near)
+	if texture == null:
+		draw_rect(rect, color)
+		return
+
+	# This piece's part of the texture, minus the eaten part.
+	# Stay half a pixel inside so the next sprite in the sheet doesn't bleed in.
+	var h := float(texture.get_height())
+	var top := clampf(h * lerpf(tex_from, tex_to, eaten), 0.5, h - 0.5)
+	var bottom := clampf(h * tex_to, 0.5, h - 0.5)
+	if bottom > top:
+		draw_texture_rect_region(texture, rect, Rect2(0, top, texture.get_width(), bottom - top))

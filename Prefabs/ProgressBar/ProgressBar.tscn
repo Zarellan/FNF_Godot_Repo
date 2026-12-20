@@ -1,0 +1,11 @@
+[gd_scene format=3 uid="uid://c3fj8l4c1w4qy"]
+
+[ext_resource type="Script" uid="uid://diu65efj2kng7" path="res://Prefabs/ProgressBar/ProgressBarScript.gd" id="1_vhf05"]
+
+[node name="ProgressBar" type="Control" unique_id=1250844669]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 16.0
+offset_bottom = 14.0
+mouse_filter = 2
+script = ExtResource("1_vhf05")

@@ -1,0 +1,74 @@
+extends Control
+
+@export var arrow_scene: PackedScene
+@export var hold_note_scene: PackedScene # Your ProgressBar .tscn
+@export var scroll_speed: float = 450.0
+@export var sustain_interval: float = 0.05 # 50ms between each piece
+@export var sustain_power: float = 0.80 # Matches your ForgivenSustainLevel (0.4, 0.7, 0.8, 1.0, 1.3)
+
+@onready var music: AudioStreamPlayer = $AudioStreamPlayer
+@onready var spawn_point: Control = $Start
+@onready var hit_point: Control = $Finish
+
+# [target_time, hold_length]
+var notes: Array = [
+	[2.0, 0.0],
+	[2.5, 0.0],
+	[3.0, 0.75],
+	[4.0, 0.0],
+	[4.25, 1.0]
+]
+var next_note_index: int = 0
+
+func spawn_note(p_target_time: float, p_hold_length: float = 0.0) -> void:
+	var dir = hit_point.global_position.direction_to(spawn_point.global_position)
+
+	# 1. Spawn HEAD note
+	var new_arrow = arrow_scene.instantiate()
+	add_child(new_arrow)
+	new_arrow.setup(p_target_time, scroll_speed, hit_point, dir, music)
+
+	# 2. Spawn SUSTAIN pieces individually (1 per interval)
+	if p_hold_length > 0.0:
+		var sustain_count: int = ceil((p_hold_length * sustain_power) / sustain_interval)
+		var step_height: float = scroll_speed * sustain_interval
+
+		for i in range(1, sustain_count + 1):
+			var sustain_hit_time: float = p_target_time + (i * sustain_interval)
+			var piece: ProgressBar = hold_note_scene.instantiate()
+			add_child(piece)
+
+			var is_flipped: bool = (i % 2 == 1)
+			var is_last: bool = (i == sustain_count)
+
+			piece.setup_piece(
+				sustain_hit_time,
+				sustain_interval,
+				step_height,
+				scroll_speed,
+				hit_point,
+				dir,
+				music,
+				is_flipped,
+				is_last
+			)
+
+func _process(_delta: float) -> void:
+	if not music.playing:
+		return
+
+	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
+	song_time -= AudioServer.get_output_latency()
+
+	var distance = spawn_point.global_position.distance_to(hit_point.global_position)
+	var spawn_lead_time = distance / scroll_speed
+
+	while next_note_index < notes.size():
+		var note_time: float = notes[next_note_index][0]
+		var hold_length: float = notes[next_note_index][1]
+
+		if song_time >= note_time - spawn_lead_time:
+			spawn_note(note_time, hold_length)
+			next_note_index += 1
+		else:
+			break
