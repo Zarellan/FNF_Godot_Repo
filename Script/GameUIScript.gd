@@ -1,4 +1,5 @@
 extends Control
+class_name GameUIScript
 
 @export var arrow_scene: PackedScene
 @export var hold_note_scene: PackedScene # Your ProgressBar .tscn
@@ -13,18 +14,30 @@ extends Control
 @export var sustain_color: Color = Color(0.8, 0.8, 0.8, 1.0) # Used when a texture below is empty
 @export var sustain_middle_texture: Texture2D # Every piece except the last
 @export var sustain_end_texture: Texture2D # The last piece (a short sustain is only this)
+@export_file("*.mid") var chart_path: String = "" # MIDI chart. Empty = use the notes list below
+@export var midi_min_hold: float = 0.15 # MIDI notes shorter than this (seconds) are taps
 
 @onready var music: AudioStreamPlayer = $AudioStreamPlayer
-@onready var spawn_point: Control = $Start
-@onready var hit_point: Control = $Finish
+@export var noteSideControl:Array[NoteSide]
 
+
+enum NoteSideEn {
+	OLeft,
+	ORight,
+	OUp,
+	ODown,
+	PLeft,
+	PRight,
+	PUp,
+	PDown,
+}
 # [target_time, hold_length]
-var notes: Array = [
-	[2.0, 0.0],
-	[2.5, 0.0],
-	[3.0, 0.75],
-	[4.0, 0.0],
-	[4.25, 1.0]
+var playerNotes: Array = [
+	[2.0, 0.2,NoteSideEn.PLeft],
+	[2.5, 0.0,NoteSideEn.PLeft],
+	[3.0, 0.75,NoteSideEn.PUp],
+	[4.0, 0.0,NoteSideEn.PLeft],
+	[4.25, 1.0,NoteSideEn.PUp]
 ]
 var next_note_index: int = 0
 var speed_tween: Tween # the speed change in progress, if any
@@ -32,18 +45,46 @@ var speed_tween: Tween # the speed change in progress, if any
 
 ## Change the scroll speed smoothly over "duration" seconds (0 = instantly).
 
+static func PressedSide(side:NoteSideEn):
+	match (side):
+		NoteSideEn.PLeft:
+			return "PressLeft"
+		NoteSideEn.PUp:
+			return "PressUp"
+static func center_of(c: Control) -> Vector2:
+	return c.get_global_transform() * (c.size * 0.5)
 
-func spawn_note(p_target_time: float, p_hold_length: float = 0.0) -> void:
-	var dir = hit_point.global_position.direction_to(spawn_point.global_position)
+func _ready() -> void:
+	pass
+	#if chart_path != "":
+	#	playerNotes = MidiParser.load_chart(chart_path, midi_min_hold)
+	#	$AudioStreamPlayer.play(12)
+
+func ChooseSideNote(side:NoteSideEn):
+	match (side):
+		NoteSideEn.PLeft:
+			return noteSideControl[0]
+		NoteSideEn.PUp:
+			return noteSideControl[1]
+		_:
+			push_error("no side found as %s" % side)
+
+func StartSide(side:NoteSide):
+	return get_node(side.start)
+func EndSide(side:NoteSide):
+	return get_node(side.end)
+
+func spawn_note(p_target_time: float, p_hold_length: float = 0.0, side:NoteSideEn = NoteSideEn.PLeft) -> void:
+	var dir = center_of(EndSide(ChooseSideNote(side))).direction_to(center_of(StartSide(ChooseSideNote(side))))
 
 	# 1. Spawn HEAD note
 	var new_arrow = arrow_scene.instantiate()
 	add_child(new_arrow)
-	new_arrow.setup(p_target_time, scroll_speed, hit_point, dir, music)
+	new_arrow.setup(p_target_time, scroll_speed, EndSide(ChooseSideNote(side)), dir, music, side, ChooseSideNote(side))
 
 	# 2. Spawn SUSTAIN pieces
 	if p_hold_length > 0.0:
-		_spawn_sustain(p_target_time, p_hold_length, dir)
+		_spawn_sustain(p_target_time, p_hold_length, dir, side)
 
 
 ## Height a texture has when drawn at sustain_width without distortion.
@@ -63,7 +104,7 @@ func _natural_height(tex: Texture2D) -> float:
 ## - The end cap keeps its own natural height at the very end of the tail.
 ## - If the whole sustain is shorter than the end cap, there is only the end
 ##   cap, cropped from the top (so you still see its rounded bottom).
-func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2) -> void:
+func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, side:NoteSideEn) -> void:
 	var total_time: float = p_hold_length * sustain_power
 	if total_time <= 0.0 or scroll_speed <= 0.0:
 		return
@@ -102,7 +143,7 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2) ->
 			p_target_time + p[0] / scroll_speed, # start time
 			p_target_time + p[1] / scroll_speed, # end time
 			scroll_speed,
-			hit_point,
+			EndSide(ChooseSideNote(side)),
 			dir,
 			music,
 			sustain_width,
@@ -111,7 +152,8 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2) ->
 			sustain_middle_texture,
 			sustain_end_texture,
 			p[2],
-			p[3]
+			p[3],
+			side
 		)
 
 
@@ -119,20 +161,20 @@ func _process(_delta: float) -> void:
 	if not music.playing:
 		return
 	
-	#if Input.is_action_just_pressed("ui_down"):
-	#	set_scroll_speed(500.0)
+	if Input.is_action_just_pressed("ui_down"):
+		TweenUtils.tweenCustom(self,scroll_speed,1200,0.2,TweenUtils.Ease.InOutSine,func(val):
+			scroll_speed = val)
 	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	song_time -= AudioServer.get_output_latency()
 
-	var distance = spawn_point.global_position.distance_to(hit_point.global_position)
-	var spawn_lead_time = distance / scroll_speed
-
-	while next_note_index < notes.size():
-		var note_time: float = notes[next_note_index][0]
-		var hold_length: float = notes[next_note_index][1]
-
+	while next_note_index < playerNotes.size():
+		var side: NoteSideEn = playerNotes[next_note_index][2]
+		var distance = center_of(StartSide(ChooseSideNote(side))).distance_to(center_of(EndSide(ChooseSideNote(side))))
+		var spawn_lead_time = distance / scroll_speed
+		var note_time: float = playerNotes[next_note_index][0]
+		var hold_length: float = playerNotes[next_note_index][1]
 		if song_time >= note_time - spawn_lead_time:
-			spawn_note(note_time, hold_length)
+			spawn_note(note_time, hold_length,side)
 			next_note_index += 1
 		else:
 			break

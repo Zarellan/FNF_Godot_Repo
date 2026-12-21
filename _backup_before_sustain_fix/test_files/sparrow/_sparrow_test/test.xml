@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="test.png">
+	<SubTexture name="TEST idle0000" x="0" y="0" width="20" height="30" frameX="-5" frameY="-3" frameWidth="30" frameHeight="36"/>
+	<SubTexture name="TEST idle0001" x="40" y="0" width="20" height="30" frameX="-5" frameY="-3" frameWidth="30" frameHeight="36"/>
+	<SubTexture name="TEST idle0002" x="80" y="0" width="20" height="30" frameX="-5" frameY="-3" frameWidth="30" frameHeight="36"/>
+	<SubTexture name="TEST idle MISS0000" x="120" y="0" width="20" height="30" frameX="-5" frameY="-3" frameWidth="30" frameHeight="36"/>
+	<SubTexture name="TEST idle MISS0001" x="160" y="0" width="20" height="30" frameX="-5" frameY="-3" frameWidth="30" frameHeight="36"/>
+</TextureAtlas>

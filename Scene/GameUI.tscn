@@ -1,9 +1,10 @@
 [gd_scene format=3 uid="uid://ceedg6sesh7mt"]
 
 [ext_resource type="Script" uid="uid://ct1sljfa3feod" path="res://Script/GameUIScript.gd" id="1_tb6pm"]
-[ext_resource type="AudioStream" uid="uid://bm0q31rv700ct" path="res://SoundTracks/SongArd.mp3" id="2_a33qe"]
 [ext_resource type="PackedScene" uid="uid://ujwqpaq0uxy8" path="res://Prefabs/Arrow/Arrow.tscn" id="2_fqj4m"]
 [ext_resource type="PackedScene" uid="uid://c3fj8l4c1w4qy" path="res://Prefabs/ProgressBar/ProgressBar.tscn" id="3_0it7o"]
+[ext_resource type="AudioStream" uid="uid://dq644atm4nwj0" path="res://SoundTracks/little man pic 1.ogg" id="4_0it7o"]
+[ext_resource type="Script" uid="uid://rddj8ylarqia" path="res://NoteSideRes/NoteSide.gd" id="4_ggtga"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ggtga"]
 load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
@@ -19,6 +20,41 @@ load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae0
 atlas = SubResource("CompressedTexture2D_w8xhh")
 region = Rect2(953, 453, 49, 62)
 
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_3gqqd"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pq6cs"]
+atlas = SubResource("CompressedTexture2D_3gqqd")
+region = Rect2(0, 397, 155, 159)
+
+[sub_resource type="Resource" id="Resource_ggtga"]
+script = ExtResource("4_ggtga")
+start = NodePath("Left/Start-left")
+end = NodePath("Left/Finish-left")
+tex = SubResource("AtlasTexture_pq6cs")
+metadata/_custom_type_script = "uid://rddj8ylarqia"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_oc3ht"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_3gqqd"]
+atlas = SubResource("CompressedTexture2D_oc3ht")
+region = Rect2(161, 239, 158, 155)
+
+[sub_resource type="Resource" id="Resource_w8xhh"]
+script = ExtResource("4_ggtga")
+start = NodePath("Up/Start-up")
+end = NodePath("Up/Finish-up")
+tex = SubResource("AtlasTexture_3gqqd")
+metadata/_custom_type_script = "uid://rddj8ylarqia"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_uotfm"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uotfm"]
+atlas = SubResource("CompressedTexture2D_uotfm")
+region = Rect2(486, 237, 159, 159)
+
 [node name="GameUI" type="Control" unique_id=1573575749 groups=["GameHandler"]]
 layout_mode = 3
 anchors_preset = 15
@@ -29,25 +65,78 @@ grow_vertical = 2
 script = ExtResource("1_tb6pm")
 arrow_scene = ExtResource("2_fqj4m")
 hold_note_scene = ExtResource("3_0it7o")
-scroll_speed = 400.0
+scroll_speed = 800.0
 sustain_piece_height = 50.0
 sustain_middle_texture = SubResource("AtlasTexture_w8xhh")
 sustain_end_texture = SubResource("AtlasTexture_0it7o")
+chart_path = "res://little man midi.mid"
+noteSideControl = Array[ExtResource("4_ggtga")]([SubResource("Resource_ggtga"), SubResource("Resource_w8xhh")])
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1290824888]
-stream = ExtResource("2_a33qe")
+stream = ExtResource("4_0it7o")
 autoplay = true
 
-[node name="Start" type="Control" parent="." unique_id=1268462270]
+[node name="Left" type="Control" parent="." unique_id=483395758]
 anchors_preset = 0
-offset_left = 622.0
-offset_top = 636.0
-offset_right = 662.0
-offset_bottom = 676.0
+offset_left = 783.0
+offset_top = 69.0
+offset_right = 823.0
+offset_bottom = 109.0
 
-[node name="Finish" type="Control" parent="." unique_id=660967810]
+[node name="Start-left" type="Control" parent="Left" unique_id=1865542688]
 anchors_preset = 0
-offset_left = 1144.0
-offset_top = 58.0
-offset_right = 1184.0
-offset_bottom = 98.0
+offset_left = -11.0
+offset_top = 752.0
+offset_right = 29.0
+offset_bottom = 792.0
+
+[node name="Finish-left" type="Control" parent="Left" unique_id=1010642016]
+z_index = -1
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.52500004
+anchor_right = 0.5
+anchor_bottom = 0.52500004
+offset_left = -40.0
+offset_top = -40.0
+scale = Vector2(2, 2)
+
+[node name="TextureRect" type="TextureRect" parent="Left/Finish-left" unique_id=1329738136]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = SubResource("AtlasTexture_uotfm")
+expand_mode = 1
+
+[node name="Up" type="Control" parent="." unique_id=815801115]
+anchors_preset = 0
+offset_left = 870.0
+offset_top = 62.0
+offset_right = 910.0
+offset_bottom = 102.0
+
+[node name="Start-up" type="Control" parent="Up" unique_id=119247364]
+anchors_preset = 0
+offset_left = -2.0
+offset_top = 576.0
+offset_right = 38.0
+offset_bottom = 616.0
+
+[node name="ColorRect" type="ColorRect" parent="Up/Start-up" unique_id=1693346205]
+z_index = -1
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Finish-up" type="Control" parent="Up" unique_id=1567283550]
+z_index = -1
+anchors_preset = 0
+offset_left = -2.0
+offset_top = -2.0
+offset_right = 38.0
+offset_bottom = 38.0
+
+[node name="ColorRect" type="ColorRect" parent="Up/Finish-up" unique_id=1991433037]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0

@@ -7,7 +7,7 @@ extends Control
 var start_time: float
 var end_time: float
 var speed: float
-var game: Node # the GameUI that owns scroll_speed
+var gameHandler:GameUIScript
 var hit_point: Control
 var direction: Vector2
 var music: AudioStreamPlayer
@@ -21,16 +21,16 @@ var near: float # distance (px) from the hit line to where the piece starts show
 var far: float # distance (px) from the hit line to the piece's end
 var eaten: float # 0..1, how much of the piece has been eaten
 var held_until: float # song time the tail has been eaten up to
-
+var side:GameUIScript.NoteSideEn
 
 func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Control,
 		p_direction: Vector2, p_music: AudioStreamPlayer, p_width: float, p_color: Color,
 		p_is_last: bool, p_middle_tex: Texture2D = null, p_end_tex: Texture2D = null,
-		p_tex_from: float = 0.0, p_tex_to: float = 1.0) -> void:
+		p_tex_from: float = 0.0, p_tex_to: float = 1.0, p_side:GameUIScript.NoteSideEn = GameUIScript.NoteSideEn.PLeft) -> void:
 	start_time = p_start
 	held_until = p_start # nothing eaten yet
 	end_time = p_end
-	game = get_parent() # GameUI adds the piece as its child before calling setup
+	gameHandler = get_tree().get_first_node_in_group("GameHandler")
 	speed = p_speed
 	hit_point = p_hit_point
 	direction = p_direction
@@ -40,7 +40,7 @@ func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Cont
 	texture = p_end_tex if p_is_last else p_middle_tex
 	tex_from = p_tex_from
 	tex_to = p_tex_to
-
+	side = p_side
 	z_index = -1 # behind the arrows
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2.ZERO # everything is drawn in _draw()
@@ -54,10 +54,11 @@ func _process(_delta: float) -> void:
 
 func _update() -> void:
 	var now := music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
-	speed = game.scroll_speed # live speed, so mid-song speed changes apply right away
+	speed = gameHandler.scroll_speed # live speed, so mid-song speed changes apply right away
 
 	# While the key is held, eat the tail up to "now"
-	if Input.is_action_pressed("ui_accept") && global_position.distance_to(hit_point.global_position) < 30:
+	if side < 4 || (Input.is_action_pressed(GameUIScript.PressedSide(side))
+		&& global_position.distance_to(GameUIScript.center_of(hit_point)) < gameHandler.scroll_speed * 0.166):
 		held_until = maxf(held_until, clampf(now, start_time, end_time))
 
 	# Distances along the lane, rounded to whole pixels so pieces never leave a gap
@@ -71,7 +72,7 @@ func _update() -> void:
 		return
 
 	# Sit on the hit point's center, turned so +Y points down the lane
-	global_position = hit_point.global_position + hit_point.size * 0.5
+	global_position = GameUIScript.center_of(hit_point)
 	rotation = direction.angle() - PI / 2
 	visible = far > near
 	queue_redraw()
