@@ -1,0 +1,58 @@
+[gd_scene format=3 uid="uid://dinund83f7m1u"]
+
+[ext_resource type="Script" uid="uid://4i5rl0ai1n65" path="res://Prefabs/NoteHolder/NoteHolder.gd" id="1_107ij"]
+[ext_resource type="Script" uid="uid://k68ldti3mxxi" path="res://Script/NoteSystem/NoteAnim.gd" id="1_de5ec"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_ggtga"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_uotfm"]
+load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_uotfm"]
+atlas = SubResource("CompressedTexture2D_uotfm")
+region = Rect2(486, 237, 159, 159)
+
+[node name="NoteHolder" type="Control" unique_id=739081905 node_paths=PackedStringArray("noteAnim", "start", "end")]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_107ij")
+noteAnim = NodePath("Finish-left/Note-left")
+start = NodePath("Start-left")
+end = NodePath("Finish-left")
+
+[node name="Start-left" type="Control" parent="." unique_id=1133203320]
+anchors_preset = 0
+offset_left = -1.0
+offset_top = 802.0
+offset_right = 39.0
+offset_bottom = 842.0
+
+[node name="Finish-left" type="Control" parent="." unique_id=877468808]
+z_index = -1
+layout_mode = 1
+anchor_left = 0.5
+anchor_top = 0.52500004
+anchor_right = 0.5
+anchor_bottom = 0.52500004
+offset_left = -20.0
+offset_top = -21.000002
+offset_right = 20.0
+offset_bottom = 18.999998
+
+[node name="Note-left" type="AnimatedSprite2D" parent="Finish-left" unique_id=1987098437 node_paths=PackedStringArray("noteHolder")]
+position = Vector2(20, 20)
+scale = Vector2(0.7, 0.7)
+sprite_frames = SubResource("SpriteFrames_ggtga")
+script = ExtResource("1_de5ec")
+noteHolder = NodePath("../..")
+
+[node name="TextureRect" type="TextureRect" parent="Finish-left" unique_id=1951795075]
+visible = false
+modulate = Color(1, 1, 1, 0.57254905)
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+texture = SubResource("AtlasTexture_uotfm")
+expand_mode = 1

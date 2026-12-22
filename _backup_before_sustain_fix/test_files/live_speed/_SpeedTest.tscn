@@ -1,9 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://Scene/GameUI.tscn" id="1_game"]
-[ext_resource type="Script" path="res://Scene/_SpeedProbe.gd" id="2_probe"]
-
-[node name="GameUI" instance=ExtResource("1_game")]
-
-[node name="Probe" type="Node" parent="."]
-script = ExtResource("2_probe")

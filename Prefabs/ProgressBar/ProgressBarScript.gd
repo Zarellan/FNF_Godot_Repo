@@ -23,6 +23,8 @@ var eaten: float # 0..1, how much of the piece has been eaten
 var held_until: float # song time the tail has been eaten up to
 var side:GameUIScript.NoteSideEn
 
+var is_last: bool
+
 func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Control,
 		p_direction: Vector2, p_music: AudioStreamPlayer, p_width: float, p_color: Color,
 		p_is_last: bool, p_middle_tex: Texture2D = null, p_end_tex: Texture2D = null,
@@ -41,6 +43,7 @@ func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Cont
 	tex_from = p_tex_from
 	tex_to = p_tex_to
 	side = p_side
+	is_last = p_is_last
 	z_index = -1 # behind the arrows
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2.ZERO # everything is drawn in _draw()
@@ -51,16 +54,20 @@ func _process(_delta: float) -> void:
 	if music and music.playing:
 		_update()
 
-
+var eating = false
 func _update() -> void:
 	var now := music.get_playback_position() + AudioServer.get_time_since_last_mix() - AudioServer.get_output_latency()
 	speed = gameHandler.scroll_speed # live speed, so mid-song speed changes apply right away
 
 	# While the key is held, eat the tail up to "now"
-	if side < 4 || (Input.is_action_pressed(GameUIScript.PressedSide(side))
-		&& global_position.distance_to(GameUIScript.center_of(hit_point)) < gameHandler.scroll_speed * 0.166):
+	var at_hit_line := now >= start_time
+	if side > 3 && (Input.is_action_pressed(GameUIScript.PressedSide(side))
+		&& at_hit_line):
+		gameHandler.noteHit.emit(side)
 		held_until = maxf(held_until, clampf(now, start_time, end_time))
-
+	if side < 4 && at_hit_line:
+		gameHandler.noteHitOpponent.emit(side)
+		held_until = maxf(held_until, clampf(now, start_time, end_time))
 	# Distances along the lane, rounded to whole pixels so pieces never leave a gap
 	var start_px := roundf((start_time - now) * speed)
 	far = roundf((end_time - now) * speed)
@@ -78,7 +85,6 @@ func _update() -> void:
 	queue_redraw()
 	
 
-
 func _draw() -> void:
 	var rect := Rect2(-width / 2, near, width, far - near)
 	if texture == null:
@@ -88,7 +94,8 @@ func _draw() -> void:
 	# This piece's part of the texture, minus the eaten part.
 	# Stay half a pixel inside so the next sprite in the sheet doesn't bleed in.
 	var h := float(texture.get_height())
-	var top := clampf(h * lerpf(tex_from, tex_to, eaten), 0.5, h - 0.5)
-	var bottom := clampf(h * tex_to, 0.5, h - 0.5)
+	var bottom_limit := h - (0.5 if is_last else 1.5)
+	var top := clampf(h * lerpf(tex_from, tex_to, eaten), 0.5, bottom_limit)
+	var bottom := clampf(h * tex_to, 0.5, bottom_limit)
 	if bottom > top:
 		draw_texture_rect_region(texture, rect, Rect2(0, top, texture.get_width(), bottom - top))

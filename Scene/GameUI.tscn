@@ -4,7 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://ujwqpaq0uxy8" path="res://Prefabs/Arrow/Arrow.tscn" id="2_fqj4m"]
 [ext_resource type="PackedScene" uid="uid://c3fj8l4c1w4qy" path="res://Prefabs/ProgressBar/ProgressBar.tscn" id="3_0it7o"]
 [ext_resource type="AudioStream" uid="uid://dq644atm4nwj0" path="res://SoundTracks/little man pic 1.ogg" id="4_0it7o"]
-[ext_resource type="Script" uid="uid://rddj8ylarqia" path="res://NoteSideRes/NoteSide.gd" id="4_ggtga"]
+[ext_resource type="Texture2D" uid="uid://bxoa5xdsexbk7" path="res://Sprite/fnf example.jpg" id="5_uotfm"]
+[ext_resource type="PackedScene" uid="uid://dinund83f7m1u" path="res://Prefabs/NoteHolder/NoteHolder.tscn" id="7_uotfm"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ggtga"]
 load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
@@ -20,42 +21,7 @@ load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae0
 atlas = SubResource("CompressedTexture2D_w8xhh")
 region = Rect2(953, 453, 49, 62)
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_3gqqd"]
-load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_pq6cs"]
-atlas = SubResource("CompressedTexture2D_3gqqd")
-region = Rect2(0, 397, 155, 159)
-
-[sub_resource type="Resource" id="Resource_ggtga"]
-script = ExtResource("4_ggtga")
-start = NodePath("Left/Start-left")
-end = NodePath("Left/Finish-left")
-tex = SubResource("AtlasTexture_pq6cs")
-metadata/_custom_type_script = "uid://rddj8ylarqia"
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_oc3ht"]
-load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_3gqqd"]
-atlas = SubResource("CompressedTexture2D_oc3ht")
-region = Rect2(161, 239, 158, 155)
-
-[sub_resource type="Resource" id="Resource_w8xhh"]
-script = ExtResource("4_ggtga")
-start = NodePath("Up/Start-up")
-end = NodePath("Up/Finish-up")
-tex = SubResource("AtlasTexture_3gqqd")
-metadata/_custom_type_script = "uid://rddj8ylarqia"
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_uotfm"]
-load_path = "res://.godot/imported/NOTE_assets.png-05470b7216f75b1c164582f95eae00db.ctex"
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_uotfm"]
-atlas = SubResource("CompressedTexture2D_uotfm")
-region = Rect2(486, 237, 159, 159)
-
-[node name="GameUI" type="Control" unique_id=1573575749 groups=["GameHandler"]]
+[node name="GameUI" type="Control" unique_id=1573575749 node_paths=PackedStringArray("noteSideHolder") groups=["GameHandler"]]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,78 +31,120 @@ grow_vertical = 2
 script = ExtResource("1_tb6pm")
 arrow_scene = ExtResource("2_fqj4m")
 hold_note_scene = ExtResource("3_0it7o")
-scroll_speed = 800.0
+scroll_speed = 1600.0
 sustain_piece_height = 50.0
 sustain_middle_texture = SubResource("AtlasTexture_w8xhh")
 sustain_end_texture = SubResource("AtlasTexture_0it7o")
 chart_path = "res://little man midi.mid"
-noteSideControl = Array[ExtResource("4_ggtga")]([SubResource("Resource_ggtga"), SubResource("Resource_w8xhh")])
+noteSideHolder = [NodePath("Left"), NodePath("Down"), NodePath("Up"), NodePath("Right"), NodePath("Left-op"), NodePath("Down-op"), NodePath("Up-op"), NodePath("Right-op")]
+
+[node name="FnfExample" type="Sprite2D" parent="." unique_id=771053139]
+visible = false
+z_index = -2
+position = Vector2(639, 361)
+texture = ExtResource("5_uotfm")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=1290824888]
 stream = ExtResource("4_0it7o")
 autoplay = true
 
-[node name="Left" type="Control" parent="." unique_id=483395758]
-anchors_preset = 0
-offset_left = 783.0
-offset_top = 69.0
-offset_right = 823.0
-offset_bottom = 109.0
-
-[node name="Start-left" type="Control" parent="Left" unique_id=1865542688]
-anchors_preset = 0
-offset_left = -11.0
-offset_top = 752.0
-offset_right = 29.0
-offset_bottom = 792.0
-
-[node name="Finish-left" type="Control" parent="Left" unique_id=1010642016]
-z_index = -1
-layout_mode = 1
-anchor_left = 0.5
-anchor_top = 0.52500004
-anchor_right = 0.5
-anchor_bottom = 0.52500004
-offset_left = -40.0
-offset_top = -40.0
-scale = Vector2(2, 2)
-
-[node name="TextureRect" type="TextureRect" parent="Left/Finish-left" unique_id=1329738136]
+[node name="Left" parent="." unique_id=739081905 instance=ExtResource("7_uotfm")]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
-texture = SubResource("AtlasTexture_uotfm")
-expand_mode = 1
+offset_left = 725.0
+offset_top = 79.0
+offset_right = 765.0
+offset_bottom = 119.0
+noteSide = 4
+noteColorSpawn = "purple"
+noteColorHold = "arrowLEFT"
+noteColorPress = "left press"
+noteColorConfirm = "left confirm"
+noteColorHoldPiece = "purple hold piece"
+noteColorHoldEnd = "pruple end hold"
 
-[node name="Up" type="Control" parent="." unique_id=815801115]
-anchors_preset = 0
-offset_left = 870.0
-offset_top = 62.0
-offset_right = 910.0
-offset_bottom = 102.0
-
-[node name="Start-up" type="Control" parent="Up" unique_id=119247364]
-anchors_preset = 0
-offset_left = -2.0
-offset_top = 576.0
-offset_right = 38.0
-offset_bottom = 616.0
-
-[node name="ColorRect" type="ColorRect" parent="Up/Start-up" unique_id=1693346205]
-z_index = -1
+[node name="Down" parent="." unique_id=471754907 instance=ExtResource("7_uotfm")]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = 837.0
+offset_top = 80.0
+offset_right = 877.0
+offset_bottom = 120.0
+noteSide = 7
+noteColorSpawn = "blue"
+noteColorHold = "arrowDOWN"
+noteColorPress = "down press"
+noteColorConfirm = "down confirm"
 
-[node name="Finish-up" type="Control" parent="Up" unique_id=1567283550]
-z_index = -1
-anchors_preset = 0
-offset_left = -2.0
-offset_top = -2.0
-offset_right = 38.0
-offset_bottom = 38.0
-
-[node name="ColorRect" type="ColorRect" parent="Up/Finish-up" unique_id=1991433037]
+[node name="Up" parent="." unique_id=723583378 instance=ExtResource("7_uotfm")]
 layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+offset_left = 953.0
+offset_top = 83.0
+offset_right = 993.0
+offset_bottom = 123.0
+noteSide = 6
+noteColorSpawn = "green"
+noteColorHold = "arrowUP"
+noteColorPress = "up press"
+noteColorConfirm = "up confirm"
+
+[node name="Right" parent="." unique_id=1449211004 instance=ExtResource("7_uotfm")]
+layout_mode = 0
+offset_left = 1070.0
+offset_top = 86.0
+offset_right = 1110.0
+offset_bottom = 126.0
+noteSide = 5
+noteColorSpawn = "red"
+noteColorHold = "arrowRIGHT"
+noteColorPress = "right press"
+noteColorConfirm = "right confirm"
+
+[node name="Left-op" parent="." unique_id=11712878 instance=ExtResource("7_uotfm")]
+layout_mode = 0
+offset_left = 69.0
+offset_top = 80.0
+offset_right = 109.0
+offset_bottom = 120.0
+noteColorSpawn = "purple"
+noteColorHold = "arrowLEFT"
+noteColorPress = "left press"
+noteColorConfirm = "left confirm"
+noteColorHoldEnd = "pruple end hold"
+
+[node name="Right-op" parent="." unique_id=1815669403 instance=ExtResource("7_uotfm")]
+layout_mode = 0
+offset_left = 417.0
+offset_top = 81.0
+offset_right = 457.0
+offset_bottom = 121.0
+noteSide = 1
+noteColorSpawn = "red"
+noteColorHold = "arrowRIGHT"
+noteColorPress = "right press"
+noteColorConfirm = "right confirm"
+
+[node name="Up-op" parent="." unique_id=2011634746 instance=ExtResource("7_uotfm")]
+layout_mode = 0
+offset_left = 305.0
+offset_top = 82.0
+offset_right = 345.0
+offset_bottom = 122.0
+noteSide = 2
+noteColorSpawn = "green"
+noteColorHold = "arrowUP"
+noteColorPress = "up press"
+noteColorConfirm = "up confirm"
+
+[node name="Down-op" parent="." unique_id=696121934 instance=ExtResource("7_uotfm")]
+layout_mode = 0
+offset_left = 189.0
+offset_top = 81.0
+offset_right = 229.0
+offset_bottom = 121.0
+noteSide = 3
+noteColorSpawn = "blue"
+noteColorHold = "arrowDOWN"
+noteColorPress = "down press"
+noteColorConfirm = "down confirm"
+
+[connection signal="noteHit" from="." to="." method="_on_note_hit"]
+[connection signal="noteHitOpponent" from="." to="." method="_on_note_hit_opponent"]

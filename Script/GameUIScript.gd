@@ -6,10 +6,8 @@ class_name GameUIScript
 @export var scroll_speed: float = 450.0
 @export var sustain_power: float = 0.80 # Matches your ForgivenSustainLevel (0.4, 0.7, 0.8, 1.0, 1.3)
 @export var sustain_width: float = 40.0 # Width of the tail (arrow is 40 wide)
-## Pixel height of one middle piece. 0 = auto: the middle texture's own height
-## at sustain_width (keeps its aspect ratio), or 40 px if there is no texture.
-## Pieces are sized in PIXELS, so slower scroll speeds simply use fewer pieces
-## instead of squashing them.
+
+
 @export var sustain_piece_height: float = 0.0
 @export var sustain_color: Color = Color(0.8, 0.8, 0.8, 1.0) # Used when a texture below is empty
 @export var sustain_middle_texture: Texture2D # Every piece except the last
@@ -18,8 +16,11 @@ class_name GameUIScript
 @export var midi_min_hold: float = 0.15 # MIDI notes shorter than this (seconds) are taps
 
 @onready var music: AudioStreamPlayer = $AudioStreamPlayer
-@export var noteSideControl:Array[NoteSide]
+#@export var noteSideControl:Array[NoteSide]
+@export var noteSideHolder:Array[NoteHolder]
 
+signal noteHit(side:NoteSideEn)
+signal noteHitOpponent(side:NoteSideEn)
 
 enum NoteSideEn {
 	OLeft,
@@ -31,48 +32,67 @@ enum NoteSideEn {
 	PUp,
 	PDown,
 }
-# [target_time, hold_length]
+
 var playerNotes: Array = [
 	[2.0, 0.2,NoteSideEn.PLeft],
+	[2.0, 0.2,NoteSideEn.PUp],
 	[2.5, 0.0,NoteSideEn.PLeft],
-	[3.0, 0.75,NoteSideEn.PUp],
+	[3.0, 0.75,NoteSideEn.PDown],
 	[4.0, 0.0,NoteSideEn.PLeft],
-	[4.25, 1.0,NoteSideEn.PUp]
+	[4.25, 1.0,NoteSideEn.PRight]
+]
+var OpponentNotes: Array = [
+	[1.0, 0.2,NoteSideEn.OLeft],
 ]
 var next_note_index: int = 0
+var next_note_index_opponent:int = 0
 var speed_tween: Tween # the speed change in progress, if any
 
-
-## Change the scroll speed smoothly over "duration" seconds (0 = instantly).
 
 static func PressedSide(side:NoteSideEn):
 	match (side):
 		NoteSideEn.PLeft:
 			return "PressLeft"
+		NoteSideEn.PDown:
+			return "PressDown"
 		NoteSideEn.PUp:
 			return "PressUp"
+		NoteSideEn.PRight:
+			return "PressRight"
 static func center_of(c: Control) -> Vector2:
 	return c.get_global_transform() * (c.size * 0.5)
 
 func _ready() -> void:
-	pass
 	#if chart_path != "":
-	#	playerNotes = MidiParser.load_chart(chart_path, midi_min_hold)
+	#	OpponentNotes = MidiParser.load_side(chart_path,false, [],0.20)
 	#	$AudioStreamPlayer.play(12)
+	pass
 
 func ChooseSideNote(side:NoteSideEn):
 	match (side):
 		NoteSideEn.PLeft:
-			return noteSideControl[0]
+			return noteSideHolder[0]
+		NoteSideEn.PDown:
+			return noteSideHolder[1]
 		NoteSideEn.PUp:
-			return noteSideControl[1]
+			return noteSideHolder[2]
+		NoteSideEn.PRight:
+			return noteSideHolder[3]
+		NoteSideEn.OLeft:
+			return noteSideHolder[4]
+		NoteSideEn.ODown:
+			return noteSideHolder[5]
+		NoteSideEn.OUp:
+			return noteSideHolder[6]
+		NoteSideEn.ORight:
+			return noteSideHolder[7]
 		_:
 			push_error("no side found as %s" % side)
 
-func StartSide(side:NoteSide):
-	return get_node(side.start)
-func EndSide(side:NoteSide):
-	return get_node(side.end)
+func StartSide(side:NoteHolder):
+	return side.start
+func EndSide(side:NoteHolder):
+	return side.end
 
 func spawn_note(p_target_time: float, p_hold_length: float = 0.0, side:NoteSideEn = NoteSideEn.PLeft) -> void:
 	var dir = center_of(EndSide(ChooseSideNote(side))).direction_to(center_of(StartSide(ChooseSideNote(side))))
@@ -109,14 +129,18 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, si
 	if total_time <= 0.0 or scroll_speed <= 0.0:
 		return
 	var total_px: float = total_time * scroll_speed
+	var holder: NoteHolder = ChooseSideNote(side)
+	var frames := SparrowSprite.load_atlas("res://Sprite/NOTE_assets")
+	var middle_tex: Texture2D = frames.get(holder.noteColorHoldPiece + "0000", sustain_middle_texture)
+	var end_tex: Texture2D = frames.get(holder.noteColorHoldEnd + "0000", sustain_end_texture)
 
 	var piece_px: float = sustain_piece_height
 	if piece_px <= 0.0:
-		piece_px = _natural_height(sustain_middle_texture)
+		piece_px = _natural_height(middle_tex)
 	if piece_px <= 0.0:
 		piece_px = 40.0
 
-	var cap_px: float = _natural_height(sustain_end_texture)
+	var cap_px: float = _natural_height(end_tex)
 	if cap_px <= 0.0:
 		cap_px = piece_px
 
@@ -149,8 +173,8 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, si
 			sustain_width,
 			sustain_color,
 			p[4], # is_last
-			sustain_middle_texture,
-			sustain_end_texture,
+			middle_tex,
+			end_tex,
 			p[2],
 			p[3],
 			side
@@ -166,6 +190,17 @@ func _process(_delta: float) -> void:
 			scroll_speed = val)
 	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	song_time -= AudioServer.get_output_latency()
+	while next_note_index_opponent < OpponentNotes.size():
+		var side: NoteSideEn = OpponentNotes[next_note_index_opponent][2]
+		var distance = center_of(StartSide(ChooseSideNote(side))).distance_to(center_of(EndSide(ChooseSideNote(side))))
+		var spawn_lead_time = distance / scroll_speed
+		var note_time: float = OpponentNotes[next_note_index_opponent][0]
+		var hold_length: float = OpponentNotes[next_note_index_opponent][1]
+		if song_time >= note_time - spawn_lead_time:
+			spawn_note(note_time, hold_length,side)
+			next_note_index_opponent += 1
+		else:
+			break
 
 	while next_note_index < playerNotes.size():
 		var side: NoteSideEn = playerNotes[next_note_index][2]
@@ -178,3 +213,41 @@ func _process(_delta: float) -> void:
 			next_note_index += 1
 		else:
 			break
+
+	for side in [NoteSideEn.PLeft, NoteSideEn.PRight, NoteSideEn.PUp, NoteSideEn.PDown]:
+		if Input.is_action_just_pressed(PressedSide(side)):
+			hit_earliest(side, song_time)
+
+func hit_earliest(side: NoteSideEn, song_time: float) -> void:
+	var best = null
+	for child in get_children():
+		if child.has_method("setup") and child.noteSide == side and not child.is_queued_for_deletion():
+			if absf(child.target_time - song_time) < 0.166:
+				if best == null or child.target_time < best.target_time:
+					best = child
+	if best:
+		noteHit.emit(side)
+		best.queue_free()
+
+var pendNote = []
+
+func _on_note_hit(side: GameUIScript.NoteSideEn) -> void:
+	if pendNote.is_empty():
+		PlayNoteNow.call_deferred()
+	pendNote.append(side)
+	pass # Replace with function body.
+
+func PlayNoteNow():
+	if NoteSideEn.PLeft in pendNote:
+		print("left")
+	elif NoteSideEn.PDown in pendNote:
+		print("down")
+	elif NoteSideEn.PUp in pendNote:
+		print("up")
+	elif NoteSideEn.PRight in pendNote:
+		print("right")
+	pendNote.clear()
+
+
+func _on_note_hit_opponent(side: GameUIScript.NoteSideEn) -> void:
+	pass # Replace with function body.

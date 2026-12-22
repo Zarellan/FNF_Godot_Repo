@@ -16,7 +16,7 @@ static var _atlas_cache: Dictionary = {} # atlas path -> frames, so each atlas i
 
 
 func _ready() -> void:
-	centered = false # FNF positions and offsets are measured from the top-left corner
+	#centered = false # FNF positions and offsets are measured from the top-left corner
 	var frames := load_atlas(atlas_path)
 	var names := frames.keys()
 	names.sort() # "...0000", "...0001", ... in order

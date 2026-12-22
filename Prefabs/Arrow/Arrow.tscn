@@ -1,23 +1,32 @@
 [gd_scene format=3 uid="uid://ujwqpaq0uxy8"]
 
 [ext_resource type="Script" uid="uid://dwddeuxliu6mp" path="res://Prefabs/Arrow/ArrowScript.gd" id="1_bocnp"]
+[ext_resource type="Script" uid="uid://bsnb18r24j6p2" path="res://Script/NoteSystem/NoteColor.gd" id="2_6ti67"]
 [ext_resource type="Texture2D" uid="uid://cgnrndij6vi1c" path="res://Sprite/NotesAtlas.tres" id="2_p07l3"]
 
-[node name="Arrow" type="Control" unique_id=2119311775 node_paths=PackedStringArray("texture")]
+[sub_resource type="SpriteFrames" id="SpriteFrames_p07l3"]
+
+[node name="Arrow" type="Control" unique_id=2119311775]
 layout_mode = 3
 anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
 script = ExtResource("1_bocnp")
-texture = NodePath("TextureRect")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1989249750 node_paths=PackedStringArray("arrow")]
+scale = Vector2(0.7, 0.7)
+sprite_frames = SubResource("SpriteFrames_p07l3")
+script = ExtResource("2_6ti67")
+arrow = NodePath("..")
 
 [node name="TextureRect" type="TextureRect" parent="." unique_id=952899168]
+visible = false
 layout_mode = 0
 offset_left = -20.0
 offset_top = -20.0
 offset_right = 20.0
 offset_bottom = 20.0
-scale = Vector2(2, 2)
+scale = Vector2(2.78, 2.78)
 pivot_offset_ratio = Vector2(0.5, 0.5)
 texture = ExtResource("2_p07l3")
 expand_mode = 1
