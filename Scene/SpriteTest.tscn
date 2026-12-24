@@ -10,3 +10,4 @@
 position = Vector2(636, 242)
 sprite_frames = SubResource("SpriteFrames_crsy3")
 script = ExtResource("1_kvboh")
+isEditor = true

@@ -21,7 +21,7 @@ func _ready() -> void:
 		noteColorHoldEnd = noteColorSpawn + " hold end"
 	gameHandler = get_tree().get_first_node_in_group("GameHandler")
 	if noteSide < 4:
-		gameHandler.noteHitOpponent.connect(OnNoteHit)
+		gameHandler.noteHitOpponent.connect(OnNoteHitOpponent)
 		noteAnim.animation_finished.connect(OnAnimFinished)
 	else:
 		gameHandler.noteHit.connect(OnNoteHit)
@@ -45,10 +45,16 @@ func pressed():
 func confirmed():
 	noteAnim.play_anim("confirm")
 
-func OnNoteHit(side: GameUIScript.NoteSideEn):
-	if side == noteSide:
+func OnNoteHit(side: GameUIScript.NoteSideEn,isSustain:bool):
+	if side == noteSide && (SustainCondition(isSustain)):
 		confirmed()
 
+func OnNoteHitOpponent(side: GameUIScript.NoteSideEn,isSustain:bool):
+	if side == noteSide && SustainCondition(isSustain):
+		confirmed()
+
+func SustainCondition(isSustain:bool):
+	return noteAnim.animation != "confirm" || noteAnim.frame > 2 || !isSustain
 func OnAnimFinished():
 	if noteAnim.animation == "confirm":
 		idle()

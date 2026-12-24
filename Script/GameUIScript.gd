@@ -1,8 +1,13 @@
 extends Control
 class_name GameUIScript
 
+var gameHealth:float = 1.0
+var gameHealthMax:float = 2.0
+
+var bpm:float = 160
 @export var arrow_scene: PackedScene
 @export var hold_note_scene: PackedScene # Your ProgressBar .tscn
+@export var healthbar:ProgressBar
 @export var scroll_speed: float = 450.0
 @export var sustain_power: float = 0.80 # Matches your ForgivenSustainLevel (0.4, 0.7, 0.8, 1.0, 1.3)
 @export var sustain_width: float = 40.0 # Width of the tail (arrow is 40 wide)
@@ -19,9 +24,11 @@ class_name GameUIScript
 #@export var noteSideControl:Array[NoteSide]
 @export var noteSideHolder:Array[NoteHolder]
 
-signal noteHit(side:NoteSideEn)
-signal noteHitOpponent(side:NoteSideEn)
+signal noteHit(side:NoteSideEn,isSustain:bool)
+signal noteMiss(side:NoteSideEn,isSustain:bool)
+signal noteHitOpponent(side:NoteSideEn,isSustain:bool)
 
+signal OnBeatHit(curBeat:int)
 enum NoteSideEn {
 	OLeft,
 	ORight,
@@ -62,9 +69,12 @@ static func PressedSide(side:NoteSideEn):
 static func center_of(c: Control) -> Vector2:
 	return c.get_global_transform() * (c.size * 0.5)
 
+var player:Node2D
 func _ready() -> void:
+	SetHealth(0)
+	player = get_tree().get_first_node_in_group("player")
 	#if chart_path != "":
-	#	OpponentNotes = MidiParser.load_side(chart_path,false, [],0.20)
+	#	playerNotes = MidiParser.load_side(chart_path,true, [],0.14)
 	#	$AudioStreamPlayer.play(12)
 	pass
 
@@ -184,12 +194,12 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, si
 func _process(_delta: float) -> void:
 	if not music.playing:
 		return
-	
 	if Input.is_action_just_pressed("ui_down"):
 		TweenUtils.tweenCustom(self,scroll_speed,1200,0.2,TweenUtils.Ease.InOutSine,func(val):
 			scroll_speed = val)
 	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	song_time -= AudioServer.get_output_latency()
+	PlayPerBeat(song_time)
 	while next_note_index_opponent < OpponentNotes.size():
 		var side: NoteSideEn = OpponentNotes[next_note_index_opponent][2]
 		var distance = center_of(StartSide(ChooseSideNote(side))).distance_to(center_of(EndSide(ChooseSideNote(side))))
@@ -225,29 +235,70 @@ func hit_earliest(side: NoteSideEn, song_time: float) -> void:
 			if absf(child.target_time - song_time) < 0.166:
 				if best == null or child.target_time < best.target_time:
 					best = child
-	if best:
-		noteHit.emit(side)
+	if best && !best.arrowMissed:
+		noteHit.emit(side, false)
 		best.queue_free()
 
 var pendNote = []
 
-func _on_note_hit(side: GameUIScript.NoteSideEn) -> void:
+func _on_note_hit(side: GameUIScript.NoteSideEn,isSustain:bool) -> void:
 	if pendNote.is_empty():
 		PlayNoteNow.call_deferred()
+	playerSinged = 2
+	beatStartPlayerIdle = 0
+	if !isSustain:
+		SetHealthPerSec(1.2)
+	else:
+		SetHealthPerSec(0.2)
 	pendNote.append(side)
 	pass # Replace with function body.
 
+func _on_note_miss(side: GameUIScript.NoteSideEn,isSustain:bool) -> void:
+	SetHealthPerSec(-2)
+	pass # Replace with function body.
+func SetHealthPerSec(rate: float) -> void:
+	SetHealth(rate * get_process_delta_time())
+func SetHealth(inc:float):
+	gameHealth = clampf(gameHealth+(inc),0,gameHealthMax)
+	healthbar.value = gameHealth
+
+func bar_edge_position(bar: ProgressBar) -> Vector2: # this one matters to avoid bugs and fit's the icon in correct value position (thanks AI for this function method advice)
+	var ratio := (bar.value - bar.min_value) / (bar.max_value - bar.min_value)
+	var x := bar.size.x * ratio
+	if bar.fill_mode == ProgressBar.FILL_END_TO_BEGIN:
+		x = bar.size.x - x
+	return bar.get_global_transform() * Vector2(x, bar.size.y * 0.5)
 func PlayNoteNow():
 	if NoteSideEn.PLeft in pendNote:
-		print("left")
+		player.PlayAnimation("left")
 	elif NoteSideEn.PDown in pendNote:
-		print("down")
+		player.PlayAnimation("down")
 	elif NoteSideEn.PUp in pendNote:
-		print("up")
+		player.PlayAnimation("up")
 	elif NoteSideEn.PRight in pendNote:
-		print("right")
+		player.PlayAnimation("right")
 	pendNote.clear()
 
 
-func _on_note_hit_opponent(side: GameUIScript.NoteSideEn) -> void:
+func _on_note_hit_opponent(side: GameUIScript.NoteSideEn,isSustain:bool) -> void:
+	pass # Replace with function body.
+
+var lastBeat:int = -1
+func PlayPerBeat(song_time: float):
+	var beat = floori(song_time * bpm/60)
+	if lastBeat != beat:
+		OnBeatHit.emit(beat)
+		lastBeat = beat
+
+var playerSinged = 0
+var beatStartPlayerIdle = 0
+func _on_on_beat_hit(curBeat: int) -> void:
+	if beatStartPlayerIdle % 2 == 0 && playerSinged > 0:
+		playerSinged -= 1
+		if playerSinged == 0:
+			player.PlayAnimation("idle")
+	beatStartPlayerIdle += 1
+	#if curBeat % 4 == 0:
+	#	scale = Vector2(1.1,1.1)
+	#	TweenUtils.tweenScale(self,Vector2.ONE,0.8,TweenUtils.Ease.OutCirc)
 	pass # Replace with function body.

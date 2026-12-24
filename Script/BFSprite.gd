@@ -16,16 +16,18 @@ func _ready() -> void:
 		"idle": "BF idle dance"
 	})
 	anim_offsets.assign({
-	"idle": Vector2(0, 0),
-	"left": Vector2(-8, 6),
-	"up": Vector2(30, -30),
-	"down": Vector2(20, -50),
-})
+	"idle": Vector2(5, 0),
+	"left": Vector2(-18, 6),
+	"up": Vector2(17, -10),
+	"down": Vector2(-5, 25),
+	"right": Vector2(48, 5),
+	})
 	super()
 	play_anim("idle")
 	animation_finished.connect(_on_finished)
 
-
+func PlayAnimation(name1):
+	play_anim(name1)
 func press() -> void:
 	play_anim("press")
 	idle_timer = hold_time
@@ -35,11 +37,20 @@ func confirm() -> void:
 	play_anim("confirm")
 	idle_timer = hold_time
 
-
+@export var isEditor:bool = false
 func _process(delta: float) -> void:
+	if !isEditor:
+		return
 	if Input.is_action_pressed("PressLeft"):
 		play_anim("left")
 	if Input.is_action_pressed("PressUp"):
 		play_anim("up")
+	if Input.is_action_pressed("PressDown"):
+		play_anim("down")
+	if Input.is_action_pressed("PressRight"):
+		play_anim("right")
+	pass
+	
 func _on_finished():
-	play_anim("idle")
+	if animation == "idle":
+		play_anim("idle")

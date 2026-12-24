@@ -9,6 +9,7 @@ var direction: Vector2
 var music: AudioStreamPlayer
 var noteSide:GameUIScript.NoteSideEn
 var note:NoteHolder
+var arrowMissed:bool = false
 func setup(p_target_time: float, p_scroll_speed: float, p_hit_point: Control, p_direction: Vector2, p_music: AudioStreamPlayer, p_noteSide:GameUIScript.NoteSideEn,p_note:NoteHolder) -> void:
 	target_time = p_target_time
 	gameHandler = get_tree().get_first_node_in_group("GameHandler")
@@ -33,9 +34,12 @@ func _process(_delta: float) -> void:
 	
 	if (noteSide < 4):
 		if time_until_hit < 0:
-			gameHandler.noteHitOpponent.emit(noteSide)
+			gameHandler.noteHitOpponent.emit(noteSide,false)
 			queue_free()
-	#else:
+	else:
+		if time_until_hit < -0.2 && !arrowMissed:
+			gameHandler.noteMiss.emit(noteSide,false)
+			arrowMissed = true
 	#	if Input.is_action_just_pressed(GameUIScript.PressedSide(noteSide)) && global_position.distance_to(GameUIScript.center_of(hit_point)) < gameHandler.scroll_speed * 0.166:
 	#		gameHandler.noteHit.emit(noteSide)
 	#		queue_free()

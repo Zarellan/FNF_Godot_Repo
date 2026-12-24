@@ -24,7 +24,7 @@ var held_until: float # song time the tail has been eaten up to
 var side:GameUIScript.NoteSideEn
 
 var is_last: bool
-
+var barMissed:bool = false
 func setup_piece(p_start: float, p_end: float, p_speed: float, p_hit_point: Control,
 		p_direction: Vector2, p_music: AudioStreamPlayer, p_width: float, p_color: Color,
 		p_is_last: bool, p_middle_tex: Texture2D = null, p_end_tex: Texture2D = null,
@@ -61,12 +61,17 @@ func _update() -> void:
 
 	# While the key is held, eat the tail up to "now"
 	var at_hit_line := now >= start_time
+	var piece_passed := now >= end_time
+	var ate_enough := held_until >= end_time - 0.05 # bar tolerance
+	if side > 3 && piece_passed && !barMissed && !ate_enough:
+		gameHandler.noteMiss.emit(side,true)
+		barMissed = true
 	if side > 3 && (Input.is_action_pressed(GameUIScript.PressedSide(side))
 		&& at_hit_line):
-		gameHandler.noteHit.emit(side)
+		gameHandler.noteHit.emit(side,true)
 		held_until = maxf(held_until, clampf(now, start_time, end_time))
 	if side < 4 && at_hit_line:
-		gameHandler.noteHitOpponent.emit(side)
+		gameHandler.noteHitOpponent.emit(side,true)
 		held_until = maxf(held_until, clampf(now, start_time, end_time))
 	# Distances along the lane, rounded to whole pixels so pieces never leave a gap
 	var start_px := roundf((start_time - now) * speed)
