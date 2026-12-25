@@ -1,3 +1,6 @@
 [submodule "addons/TweenUtils"]
 	path = addons/TweenUtils
 	url = https://github.com/Zarellan/TweenUtils.git
+[submodule "addons/GlobalSoundtrack"]
+	path = addons/GlobalSoundtrack
+	url = https://github.com/Zarellan/GlobalSoundtrack.git

@@ -5,6 +5,7 @@ var gameHealth:float = 1.0
 var gameHealthMax:float = 2.0
 
 var bpm:float = 160
+var crochet:float = 0
 @export var arrow_scene: PackedScene
 @export var hold_note_scene: PackedScene # Your ProgressBar .tscn
 @export var healthbar:ProgressBar
@@ -73,6 +74,8 @@ var player:Node2D
 func _ready() -> void:
 	SetHealth(0)
 	player = get_tree().get_first_node_in_group("player")
+	if (!is_instance_valid(player)):
+		push_error("warning: no player found in the scene")
 	#if chart_path != "":
 	#	playerNotes = MidiParser.load_side(chart_path,true, [],0.14)
 	#	$AudioStreamPlayer.play(12)
@@ -116,8 +119,6 @@ func spawn_note(p_target_time: float, p_hold_length: float = 0.0, side:NoteSideE
 	if p_hold_length > 0.0:
 		_spawn_sustain(p_target_time, p_hold_length, dir, side)
 
-
-## Height a texture has when drawn at sustain_width without distortion.
 func _natural_height(tex: Texture2D) -> float:
 	if tex == null:
 		return 0.0
@@ -126,14 +127,6 @@ func _natural_height(tex: Texture2D) -> float:
 		return 0.0
 	return tex_size.y * (sustain_width / tex_size.x)
 
-
-## Splits one hold into pieces measured in pixels:
-##   [middle][middle]...[last middle, cropped to fit][end cap]
-## - Every middle piece is exactly piece_px tall (never squashed or stretched).
-## - The last middle piece is CROPPED to whatever space is left.
-## - The end cap keeps its own natural height at the very end of the tail.
-## - If the whole sustain is shorter than the end cap, there is only the end
-##   cap, cropped from the top (so you still see its rounded bottom).
 func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, side:NoteSideEn) -> void:
 	var total_time: float = p_hold_length * sustain_power
 	if total_time <= 0.0 or scroll_speed <= 0.0:
@@ -190,9 +183,27 @@ func _spawn_sustain(p_target_time: float, p_hold_length: float, dir: Vector2, si
 			side
 		)
 
+var holdTimer:float = 0
+var singDuration:float = 4
+func playerIdleHandle(delta):
+	
+	if player.animation == "left" \
+		|| player.animation == "right"\
+		|| player.animation == "up" \
+		|| player.animation == "down":
+		holdTimer += delta
+		
+	var keyHold = false
+	for i in range(4,8,1):
+		if Input.is_action_pressed(PressedSide(i)):
+			keyHold = true
+			break
+	if !keyHold && holdTimer >= (crochet / 4.0) * singDuration:
+		player.PlayAnimation("idle")
+		holdTimer = 0
 
-func _process(_delta: float) -> void:
-	if not music.playing:
+func _process(delta: float) -> void:
+	if !is_instance_valid(music) || !music.playing:
 		return
 	if Input.is_action_just_pressed("ui_down"):
 		TweenUtils.tweenCustom(self,scroll_speed,1200,0.2,TweenUtils.Ease.InOutSine,func(val):
@@ -200,6 +211,9 @@ func _process(_delta: float) -> void:
 	var song_time = music.get_playback_position() + AudioServer.get_time_since_last_mix()
 	song_time -= AudioServer.get_output_latency()
 	PlayPerBeat(song_time)
+	crochet = 60.0 / bpm
+	if (is_instance_valid(player)):
+		playerIdleHandle(delta)
 	while next_note_index_opponent < OpponentNotes.size():
 		var side: NoteSideEn = OpponentNotes[next_note_index_opponent][2]
 		var distance = center_of(StartSide(ChooseSideNote(side))).distance_to(center_of(EndSide(ChooseSideNote(side))))
@@ -242,20 +256,22 @@ func hit_earliest(side: NoteSideEn, song_time: float) -> void:
 var pendNote = []
 
 func _on_note_hit(side: GameUIScript.NoteSideEn,isSustain:bool) -> void:
-	if pendNote.is_empty():
+	if pendNote.is_empty() && is_instance_valid(player):
 		PlayNoteNow.call_deferred()
-	playerSinged = 2
-	beatStartPlayerIdle = 0
+	
 	if !isSustain:
 		SetHealthPerSec(1.2)
 	else:
 		SetHealthPerSec(0.2)
 	pendNote.append(side)
+	holdTimer = 0.0
 	pass # Replace with function body.
 
 func _on_note_miss(side: GameUIScript.NoteSideEn,isSustain:bool) -> void:
 	SetHealthPerSec(-2)
+	holdTimer = 0.0
 	pass # Replace with function body.
+
 func SetHealthPerSec(rate: float) -> void:
 	SetHealth(rate * get_process_delta_time())
 func SetHealth(inc:float):
@@ -290,14 +306,14 @@ func PlayPerBeat(song_time: float):
 		OnBeatHit.emit(beat)
 		lastBeat = beat
 
-var playerSinged = 0
-var beatStartPlayerIdle = 0
+#var playerSinged = 0
+#var beatStartPlayerIdle = 0
 func _on_on_beat_hit(curBeat: int) -> void:
-	if beatStartPlayerIdle % 2 == 0 && playerSinged > 0:
-		playerSinged -= 1
-		if playerSinged == 0:
-			player.PlayAnimation("idle")
-	beatStartPlayerIdle += 1
+	#if beatStartPlayerIdle % 2 == 0 && playerSinged > 0:
+	#	playerSinged -= 1
+	#	if playerSinged == 0 && !player.specialAnim:
+	#		player.PlayAnimation("idle")
+	#beatStartPlayerIdle += 1
 	#if curBeat % 4 == 0:
 	#	scale = Vector2(1.1,1.1)
 	#	TweenUtils.tweenScale(self,Vector2.ONE,0.8,TweenUtils.Ease.OutCirc)

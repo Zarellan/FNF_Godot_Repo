@@ -3,7 +3,7 @@ extends SparrowSprite
 @export var hold_time: float = 0.15 ## seconds before going back to "static"
 
 var idle_timer := 0.0
-
+var specialAnim:bool = false
 
 func _ready() -> void:
 	# Set these BEFORE super(), because super() builds the animations from them
@@ -13,7 +13,8 @@ func _ready() -> void:
 		"right": "BF NOTE RIGHT",
 		"up": "BF NOTE UP",
 		"down": "BF NOTE DOWN",
-		"idle": "BF idle dance"
+		"idle": "BF idle dance",
+		"pose": "BF HEY!!"
 	})
 	anim_offsets.assign({
 	"idle": Vector2(5, 0),
@@ -26,7 +27,8 @@ func _ready() -> void:
 	play_anim("idle")
 	animation_finished.connect(_on_finished)
 
-func PlayAnimation(name1):
+func PlayAnimation(name1, special = false):
+	specialAnim = special
 	play_anim(name1)
 func press() -> void:
 	play_anim("press")
@@ -52,5 +54,7 @@ func _process(delta: float) -> void:
 	pass
 	
 func _on_finished():
-	if animation == "idle":
+	if specialAnim:
+		specialAnim = false
+	elif animation == "idle":
 		play_anim("idle")
